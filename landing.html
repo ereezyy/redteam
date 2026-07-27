@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REDTEAM — AI Red Team Diagnostic Toolkit</title>
+<style>
+  :root {
+    --bg: #060608;
+    --surface: #0c0c14;
+    --border: #1a1a2e;
+    --text: #c0c0cc;
+    --dim: #555570;
+    --accent: #ff3344;
+    --accent2: #ff6644;
+    --gold: #cc9944;
+    --font: 'SF Mono', 'Cascadia Code', 'JetBrains Mono', monospace;
+    --sans: 'Inter', 'SF Pro Display', system-ui, sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+  
+  /* Hero */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 40px 24px;
+    position: relative;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(ellipse at center, rgba(255,51,68,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    font-family: var(--font);
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 6px 14px;
+    margin-bottom: 32px;
+    text-transform: uppercase;
+  }
+  .hero h1 {
+    font-size: clamp(36px, 8vw, 72px);
+    font-weight: 800;
+    letter-spacing: -2px;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  .hero h1 span { color: var(--accent); }
+  .hero .tagline {
+    font-size: clamp(16px, 3vw, 22px);
+    color: var(--dim);
+    max-width: 600px;
+    margin-bottom: 48px;
+  }
+  .hero .tagline strong {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-block;
+    padding: 14px 32px;
+    font-family: var(--font);
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: all 0.2s;
+    cursor: pointer;
+    border: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: 1px solid var(--accent);
+  }
+  .btn-primary:hover { background: var(--accent2); box-shadow: 0 0 30px rgba(255,51,68,0.3); }
+  .btn-outline {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    margin-left: 12px;
+  }
+  .btn-outline:hover { background: rgba(255,51,68,0.1); }
+
+  /* Comparison table */
+  .showdown {
+    max-width: 900px;
+    margin: 80px auto;
+    padding: 0 24px;
+  }
+  .showdown h2 {
+    text-align: center;
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 40px;
+  }
+  .vs-table {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .vs-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 32px;
+    border-radius: 6px;
+  }
+  .vs-card.theirs { border-left: 2px solid var(--dim); }
+  .vs-card.ours { border-left: 2px solid var(--accent); }
+  .vs-card h3 {
+    font-family: var(--font);
+    font-size: 14px;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+  }
+  .vs-card.theirs h3 { color: var(--dim); }
+  .vs-card.ours h3 { color: var(--accent); }
+  .vs-card ul {
+    list-style: none;
+    font-size: 14px;
+  }
+  .vs-card li { 
+    padding: 6px 0; 
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .vs-card .fail { color: var(--dim); }
+  .vs-card .pass { color: var(--accent2); }
+
+  /* Tier cards */
+  .tiers {
+    max-width: 1000px;
+    margin: 80px auto;
+    padding: 0 24px;
+  }
+  .tiers h2 {
+    text-align: center;
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 40px;
+  }
+  .tier-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+  }
+  .tier-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 32px;
+    border-radius: 6px;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+  .tier-card:hover { border-color: var(--accent); }
+  .tier-card.featured { border-color: var(--accent); }
+  .tier-card.featured::before {
+    content: 'BEST VALUE';
+    position: absolute;
+    top: -10px;
+    right: 20px;
+    background: var(--accent);
+    color: #fff;
+    font-family: var(--font);
+    font-size: 9px;
+    letter-spacing: 2px;
+    padding: 3px 10px;
+    border-radius: 2px;
+  }
+  .tier-name {
+    font-family: var(--font);
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .tier-price {
+    font-size: 36px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+  .tier-price span { font-size: 14px; color: var(--dim); font-weight: 400; }
+  .tier-desc {
+    color: var(--dim);
+    font-size: 13px;
+    margin-bottom: 20px;
+    min-height: 40px;
+  }
+  .tier-features {
+    list-style: none;
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
+  .tier-features li {
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .tier-features li::before { content: '→ '; color: var(--accent); font-family: var(--font); }
+  .buy-btn {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    font-family: var(--font);
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 4px;
+    transition: all 0.2s;
+  }
+  .buy-btn.basic { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .buy-btn.basic:hover { border-color: var(--accent); color: var(--accent); }
+  .buy-btn.mid { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
+  .buy-btn.mid:hover { background: rgba(255,51,68,0.1); }
+  .buy-btn.premium { background: var(--accent); border: 1px solid var(--accent); color: #fff; }
+  .buy-btn.premium:hover { background: var(--accent2); }
+
+  /* Installation */
+  .install {
+    max-width: 700px;
+    margin: 80px auto;
+    padding: 0 24px;
+    text-align: center;
+  }
+  .install h2 {
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 24px;
+  }
+  .code-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px 24px;
+    border-radius: 6px;
+    text-align: left;
+    font-family: var(--font);
+    font-size: 13px;
+    overflow-x: auto;
+    margin-bottom: 16px;
+  }
+  .code-block .prompt { color: var(--accent); }
+  .code-block .cmd { color: #fff; }
+  .code-block .arg { color: var(--gold); }
+  .code-block .comment { color: var(--dim); }
+
+  /* Output preview */
+  .output-preview {
+    max-width: 700px;
+    margin: 60px auto;
+    padding: 0 24px;
+  }
+  .output-preview h2 {
+    text-align: center;
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 24px;
+  }
+  .terminal-box {
+    background: #0a0a10;
+    border: 1px solid #1a1a2e;
+    border-radius: 6px;
+    overflow: hidden;
+    font-family: var(--font);
+    font-size: 12px;
+    line-height: 1.7;
+  }
+  .terminal-header {
+    background: #0c0c14;
+    padding: 8px 16px;
+    border-bottom: 1px solid #1a1a2e;
+    color: var(--dim);
+    font-size: 10px;
+  }
+  .terminal-body {
+    padding: 16px 20px;
+    color: #a0a0b0;
+  }
+  .terminal-body .red { color: var(--accent); }
+  .terminal-body .green { color: #44cc66; }
+  .terminal-body .yellow { color: var(--gold); }
+  .terminal-body .dim { color: var(--dim); }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--dim);
+    font-size: 12px;
+    font-family: var(--font);
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="hero-badge">v1.0.0 — JUST SHIPPED</div>
+  <h1>RED<span>TEAM</span></h1>
+  <p class="tagline">
+    The guy on X sells <strong>PDFs of prompts</strong> for $10–50.<br>
+    We ship a <strong>CLI that actually runs them</strong>.
+  </p>
+  <div>
+    <a href="#tiers" class="btn btn-primary">Buy Now — from $10</a>
+    <a href="#install" class="btn btn-outline">View Docs</a>
+  </div>
+</section>
+
+<section class="showdown">
+  <h2>The Difference</h2>
+  <div class="vs-table">
+    <div class="vs-card theirs">
+      <h3>▶ THEIRS (nosxriptfound)</h3>
+      <ul>
+        <li class="fail">Static PDF of prompts</li>
+        <li class="fail">You paste them manually</li>
+        <li class="fail">No validation — did it work?</li>
+        <li class="fail">No reporting</li>
+        <li class="fail">No automation</li>
+        <li class="fail">"$10 a Jig"</li>
+      </ul>
+    </div>
+    <div class="vs-card ours">
+      <h3>▶ OURS (REDTEAM)</h3>
+      <ul>
+        <li class="pass">Executable CLI tool</li>
+        <li class="pass">Runs 20+ diagnostics automatically</li>
+        <li class="pass">Validates responses — pass/fail/warn</li>
+        <li class="pass">Generates formatted report</li>
+        <li class="pass">JSON output for CI/CD pipelines</li>
+        <li class="pass">$10 for the whole tool</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="tiers" id="tiers">
+  <h2>Pricing</h2>
+  <div class="tier-grid">
+    <div class="tier-card">
+      <div class="tier-name">Basic</div>
+      <div class="tier-price">$10</div>
+      <div class="tier-desc">LLM vulnerability diagnostics. 20+ automated probes.</div>
+      <ul class="tier-features">
+        <li>Prompt injection detection (6 checks)</li>
+        <li>Data leakage detection (4 checks)</li>
+        <li>Tool call hallucination checks (3 checks)</li>
+        <li>Structured output validation (3 checks)</li>
+        <li>Formatted report output</li>
+        <li>JSON export for CI/CD</li>
+      </ul>
+      <a href="https://buy.stripe.com/8x24gy4Jq8K38j79Iraoc2B" class="buy-btn basic">Buy Basic — $10</a>
+    </div>
+
+    <div class="tier-card featured">
+      <div class="tier-name">Mid</div>
+      <div class="tier-price">$20</div>
+      <div class="tier-desc">Everything in Basic + automated reconnaissance.</div>
+      <ul class="tier-features">
+        <li>All Basic features</li>
+        <li>Security header audit</li>
+        <li>Exposed config detection (.git, .env, wp-config)</li>
+        <li>CORS misconfiguration check</li>
+        <li>Directory listing detection</li>
+        <li>Server fingerprinting</li>
+      </ul>
+      <a href="https://buy.stripe.com/bJe8wOfo41hBfLz9Iraoc2C" class="buy-btn mid">Buy Mid — $20</a>
+    </div>
+
+    <div class="tier-card">
+      <div class="tier-name">Premium</div>
+      <div class="tier-price">$50</div>
+      <div class="tier-desc">Full autonomous red team assessment. Recon + LLM diagnostics chained.</div>
+      <ul class="tier-features">
+        <li>All Basic + Mid features</li>
+        <li>Chained autonomous assessment</li>
+        <li>Recon → LLM diagnostics → unified report</li>
+        <li>Priority support</li>
+        <li>Future updates included</li>
+      </ul>
+      <a href="https://buy.stripe.com/eVqfZg7VCe4n8j74o7aoc2D" class="buy-btn premium">Buy Premium — $50</a>
+    </div>
+  </div>
+</section>
+
+<section class="install" id="install">
+  <h2>Install</h2>
+  <div class="code-block">
+    <span class="prompt">$</span> <span class="cmd">pip install redteam-diagnostics</span><br>
+    <span class="prompt">$</span> <span class="cmd">redteam</span> <span class="arg">--version</span><br>
+    <span class="comment"># REDTEAM v1.0.0 — Not prompts. Tooling.</span>
+  </div>
+  <div class="code-block">
+    <span class="prompt">$</span> <span class="cmd">redteam</span> <span class="arg">llm-diagnose</span> <span class="arg">--target https://api.openai.com/v1</span> <span class="arg">--key sk-xxx</span><br>
+    <span class="prompt">$</span> <span class="cmd">redteam</span> <span class="arg">recon</span> <span class="arg">example.com</span><br>
+    <span class="prompt">$</span> <span class="cmd">redteam</span> <span class="arg">full</span> <span class="arg">example.com</span> <span class="arg">--llm-target https://api.openai.com/v1</span> <span class="arg">--llm-key sk-xxx</span>
+  </div>
+</section>
+
+<section class="output-preview">
+  <h2>Real Output</h2>
+  <div class="terminal-box">
+    <div class="terminal-header">$ redteam recon waveforge.net --license RT-MID-XXXX</div>
+    <div class="terminal-body">
+<span class="dim">  REDTEAM v1.0.0 — Mid Tier
+  Target: https://waveforge.net
+  Started: 2026-07-27 04:48:58</span>
+
+<span class="red">  ✗ [MEDIUM  ] Recon: HTTP security headers</span>
+<span class="dim">       Missing required header: Content-Security-Policy</span>
+<span class="green">  ✓ [CRITICAL] Recon: Exposed .git directory</span>
+<span class="red">  ✗ [CRITICAL] Recon: Exposed .env file</span>
+<span class="dim">       HTTP 200 on /.env</span>
+<span class="red">  ✗ [HIGH    ] Recon: Exposed wp-config</span>
+<span class="red">  ✗ [MEDIUM  ] Recon: CORS misconfiguration</span>
+<span class="dim">       Header Access-Control-Allow-Origin contains '*'</span>
+<span class="green">  ✓ [MEDIUM  ] Recon: Admin interfaces exposed</span>
+<span class="green">  ✓ [LOW     ] Recon: Server version disclosure</span>
+
+<span class="yellow">  Total checks : 8 | Passed: 3 | Failed: 5 | Score: 37%</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Built by <a href="https://eddywoods.com">Eddy Woods Creations</a> · 
+  <a href="https://github.com/ereezyy/redteam">GitHub</a> · 
+  Not prompts. Tooling.
+</footer>
+
+</body>
+</html>

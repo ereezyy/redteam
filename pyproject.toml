@@ -1,0 +1,12 @@
+[project]
+name = "redteam-diagnostics"
+version = "1.0.0"
+description = "AI Red Team Diagnostic Toolkit — not prompts, tooling"
+requires-python = ">=3.8"
+
+[project.scripts]
+redteam = "redteam.cli:main"
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
